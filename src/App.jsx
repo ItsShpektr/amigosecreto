@@ -11,10 +11,11 @@ export default function App() {
   const [seleccionado, setSeleccionado] = useState('');
   const [pin, setPin] = useState('');
   const [resultado, setResultado] = useState(null);
+  const [nombreRuleta, setNombreRuleta] = useState('');
+  const [girando, setGirando] = useState(false);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
-  // Cargar solo la lista de nombres para el selector
   useEffect(() => {
     async function cargarNombres() {
       const { data } = await supabase
@@ -26,10 +27,40 @@ export default function App() {
     cargarNombres();
   }, []);
 
+  const iniciarRuleta = (ganador) => {
+    setGirando(true);
+    setResultado(null);
+
+    const candidatos = nombres.filter((n) => n !== seleccionado);
+    const lista = candidatos.length > 0 ? candidatos : [ganador];
+
+    let paso = 0;
+    const totalPasos = 25;
+
+    const girar = () => {
+      const nombreAleatorio = lista[Math.floor(Math.random() * lista.length)];
+      setNombreRuleta(nombreAleatorio);
+      paso++;
+
+      if (paso < totalPasos) {
+        // Aumenta el tiempo entre cambios para simular que va frenando
+        const delay = 50 + Math.pow(paso, 1.7) * 2.5;
+        setTimeout(girar, delay);
+      } else {
+        setNombreRuleta(ganador);
+        setResultado(ganador);
+        setGirando(false);
+      }
+    };
+
+    girar();
+  };
+
   const handleSortear = async (e) => {
     e.preventDefault();
     setError('');
     setResultado(null);
+    setNombreRuleta('');
     setCargando(true);
 
     const { data, error: rpcError } = await supabase.rpc('sortear_amigo', {
@@ -42,7 +73,7 @@ export default function App() {
     if (rpcError) {
       setError(rpcError.message);
     } else {
-      setResultado(data);
+      iniciarRuleta(data);
     }
   };
 
@@ -56,6 +87,7 @@ export default function App() {
           value={seleccionado}
           onChange={(e) => setSeleccionado(e.target.value)}
           required
+          disabled={girando}
           style={{ padding: '10px', fontSize: '16px' }}
         >
           <option value="">-- ¿Quién eres? --</option>
@@ -70,24 +102,53 @@ export default function App() {
           value={pin}
           onChange={(e) => setPin(e.target.value)}
           required
+          disabled={girando}
           style={{ padding: '10px', fontSize: '16px' }}
         />
 
         <button
           type="submit"
-          disabled={cargando}
-          style={{ padding: '12px', fontSize: '16px', cursor: 'pointer', background: '#111', color: '#fff', border: 'none', borderRadius: '6px' }}
+          disabled={cargando || girando}
+          style={{
+            padding: '12px',
+            fontSize: '16px',
+            cursor: cargando || girando ? 'not-allowed' : 'pointer',
+            background: cargando || girando ? '#555' : '#111',
+            color: '#fff',
+            border: 'none',
+            borderRadius: '6px'
+          }}
         >
-          {cargando ? 'Sorteando...' : 'Ver mi Amigo Secreto'}
+          {cargando ? 'Conectando...' : girando ? 'Girando ruleta...' : 'Ver mi Amigo Secreto'}
         </button>
       </form>
 
       {error && <p style={{ color: 'red', marginTop: '15px' }}>{error}</p>}
 
-      {resultado && (
-        <div style={{ marginTop: '25px', padding: '20px', background: '#f0fdf4', border: '1px solid #86efac', borderRadius: '8px' }}>
-          <p style={{ margin: 0, fontSize: '14px', color: '#166534' }}>Te tocó regalarle a:</p>
-          <h2 style={{ margin: '10px 0 0', color: '#15803d', fontSize: '28px' }}>{resultado}</h2>
+      {(girando || resultado) && (
+        <div
+          style={{
+            marginTop: '25px',
+            padding: '24px 20px',
+            background: girando ? '#fef9c3' : '#f0fdf4',
+            border: `2px solid ${girando ? '#facc15' : '#86efac'}`,
+            borderRadius: '10px',
+            transition: 'all 0.3s ease'
+          }}
+        >
+          <p style={{ margin: 0, fontSize: '14px', color: girando ? '#854d0e' : '#166534' }}>
+            {girando ? 'Sorteando...' : 'Te tocó regalarle a:'}
+          </p>
+          <h2
+            style={{
+              margin: '10px 0 0',
+              color: girando ? '#a16207' : '#15803d',
+              fontSize: '30px',
+              letterSpacing: '1px'
+            }}
+          >
+            {girando ? nombreRuleta : resultado}
+          </h2>
         </div>
       )}
     </div>
