@@ -203,10 +203,10 @@ export default function App() {
                   <text
                     x={x}
                     y={y}
-                    transform={`rotate(${-rotacion} ${x} ${y})`}
+                    transform={`rotate(${angulo - rotacion} ${x} ${y})`}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    fontSize="12"
+                    fontSize="20"
                     fill="#222"
                   >
                     {nombre}
