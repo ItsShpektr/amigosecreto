@@ -204,6 +204,11 @@ export default function App() {
                     x={x}
                     y={y}
                     transform={`rotate(${angulo - rotacion} ${x} ${y})`}
+                    style={{
+                      transition: girando
+                        ? 'transform 4.5s cubic-bezier(0.15, 0.7, 0.1, 1)'
+                        : 'none',
+                    }}
                     textAnchor="middle"
                     dominantBaseline="middle"
                     fontSize="20"
