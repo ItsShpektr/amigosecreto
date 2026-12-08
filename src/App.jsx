@@ -203,6 +203,7 @@ export default function App() {
                   <text
                     x={x}
                     y={y}
+                    transform={`rotate(${-rotacion} ${x} ${y})`}
                     textAnchor="middle"
                     dominantBaseline="middle"
                     fontSize="12"
