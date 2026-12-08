@@ -6,12 +6,23 @@ const supabase = createClient(
   import.meta.env.VITE_SUPABASE_ANON_KEY
 );
 
+const COLORES = [
+  '#86efac', // verde claro
+  '#f3d9a4', // beige
+  '#d896d8', // lila
+  '#3b66f5', // azul
+  '#f87171', // rojo coral
+  '#fde047', // amarillo
+  '#67e8f9', // celeste
+  '#fdba74', // naranjo
+];
+
 export default function App() {
   const [nombres, setNombres] = useState([]);
   const [seleccionado, setSeleccionado] = useState('');
   const [pin, setPin] = useState('');
   const [resultado, setResultado] = useState(null);
-  const [nombreRuleta, setNombreRuleta] = useState('');
+  const [rotacion, setRotacion] = useState(0);
   const [girando, setGirando] = useState(false);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
@@ -27,40 +38,47 @@ export default function App() {
     cargarNombres();
   }, []);
 
+  // Lista que se dibuja en la ruleta (excluye tu propio nombre si ya lo elegiste)
+  const candidatos = nombres.filter((n) => n !== seleccionado);
+  const listaRuleta = candidatos.length > 0 ? candidatos : nombres;
+
   const iniciarRuleta = (ganador) => {
+    const indexGanador = listaRuleta.indexOf(ganador);
+    if (indexGanador === -1) {
+      setResultado(ganador);
+      return;
+    }
+
     setGirando(true);
     setResultado(null);
 
-    const candidatos = nombres.filter((n) => n !== seleccionado);
-    const lista = candidatos.length > 0 ? candidatos : [ganador];
+    const total = listaRuleta.length;
+    const anguloPorPorcion = 360 / total;
+    const centroGanador = indexGanador * anguloPorPorcion + anguloPorPorcion / 2;
 
-    let paso = 0;
-    const totalPasos = 25;
+    // Pequeña variación aleatoria dentro de la porción para que sea más realista
+    const desfase = (Math.random() - 0.5) * (anguloPorPorcion * 0.5);
+    const anguloObjetivo = 360 - (centroGanador + desfase);
 
-    const girar = () => {
-      const nombreAleatorio = lista[Math.floor(Math.random() * lista.length)];
-      setNombreRuleta(nombreAleatorio);
-      paso++;
+    // Calcular rotación acumulada para que siempre gire hacia adelante (6 vueltas)
+    const vueltasExtra = 360 * 6;
+    const rotacionActualMod = rotacion % 360;
+    const delta = (anguloObjetivo - rotacionActualMod + 360) % 360;
+    const nuevaRotacion = rotacion + vueltasExtra + delta;
 
-      if (paso < totalPasos) {
-        // Aumenta el tiempo entre cambios para simular que va frenando
-        const delay = 50 + Math.pow(paso, 1.7) * 2.5;
-        setTimeout(girar, delay);
-      } else {
-        setNombreRuleta(ganador);
-        setResultado(ganador);
-        setGirando(false);
-      }
-    };
+    setRotacion(nuevaRotacion);
 
-    girar();
+    // Mostrar el resultado cuando termina la animación (4.5 segundos)
+    setTimeout(() => {
+      setGirando(false);
+      setResultado(ganador);
+    }, 4500);
   };
 
   const handleSortear = async (e) => {
     e.preventDefault();
     setError('');
     setResultado(null);
-    setNombreRuleta('');
     setCargando(true);
 
     const { data, error: rpcError } = await supabase.rpc('sortear_amigo', {
@@ -77,80 +95,18 @@ export default function App() {
     }
   };
 
-  return (
-    <div style={{ maxWidth: '400px', margin: '50px auto', fontFamily: 'sans-serif', textAlign: 'center', padding: '20px' }}>
-      <h1>🎁 Amigo Secreto</h1>
-      <p>Elige tu nombre e ingresa tu PIN secreto.</p>
+  // Función auxiliar para dibujar cada porción del círculo en SVG
+  const crearPorcion = (index, total) => {
+    const angulo = 360 / total;
+    const inicio = index * angulo;
+    const fin = inicio + angulo;
 
-      <form onSubmit={handleSortear} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-        <select
-          value={seleccionado}
-          onChange={(e) => setSeleccionado(e.target.value)}
-          required
-          disabled={girando}
-          style={{ padding: '10px', fontSize: '16px' }}
-        >
-          <option value="">-- ¿Quién eres? --</option>
-          {nombres.map((n) => (
-            <option key={n} value={n}>{n}</option>
-          ))}
-        </select>
+    const radInicio = (inicio * Math.PI) / 180;
+    const radFin = (fin * Math.PI) / 180;
 
-        <input
-          type="password"
-          placeholder="Tu PIN (ej: 1234)"
-          value={pin}
-          onChange={(e) => setPin(e.target.value)}
-          required
-          disabled={girando}
-          style={{ padding: '10px', fontSize: '16px' }}
-        />
+    const x1 = 150 + 145 * Math.cos(radInicio);
+    const y1 = 150 + 145 * Math.sin(radInicio);
+    const x2 = 150 + 145 * Math.cos(radFin);
+    const y2 = 150 + 145 * Math.sin(radFin);
 
-        <button
-          type="submit"
-          disabled={cargando || girando}
-          style={{
-            padding: '12px',
-            fontSize: '16px',
-            cursor: cargando || girando ? 'not-allowed' : 'pointer',
-            background: cargando || girando ? '#555' : '#111',
-            color: '#fff',
-            border: 'none',
-            borderRadius: '6px'
-          }}
-        >
-          {cargando ? 'Conectando...' : girando ? 'Girando ruleta...' : 'Ver mi Amigo Secreto'}
-        </button>
-      </form>
-
-      {error && <p style={{ color: 'red', marginTop: '15px' }}>{error}</p>}
-
-      {(girando || resultado) && (
-        <div
-          style={{
-            marginTop: '25px',
-            padding: '24px 20px',
-            background: girando ? '#fef9c3' : '#f0fdf4',
-            border: `2px solid ${girando ? '#facc15' : '#86efac'}`,
-            borderRadius: '10px',
-            transition: 'all 0.3s ease'
-          }}
-        >
-          <p style={{ margin: 0, fontSize: '14px', color: girando ? '#854d0e' : '#166534' }}>
-            {girando ? 'Sorteando...' : 'Te tocó regalarle a:'}
-          </p>
-          <h2
-            style={{
-              margin: '10px 0 0',
-              color: girando ? '#a16207' : '#15803d',
-              fontSize: '30px',
-              letterSpacing: '1px'
-            }}
-          >
-            {girando ? nombreRuleta : resultado}
-          </h2>
-        </div>
-      )}
-    </div>
-  );
-}
+    const largeArc = angulo > 180 ? 1 : 0;
