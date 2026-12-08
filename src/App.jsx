@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { createClient } from '@supabase/supabase-js';
 
 const supabase = createClient(
@@ -26,7 +26,6 @@ export default function App() {
   const [girando, setGirando] = useState(false);
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
-  const animationFrame = useRef(null);
 
   useEffect(() => {
     async function cargarNombres() {
@@ -37,14 +36,6 @@ export default function App() {
       if (data) setNombres(data.map((p) => p.nombre));
     }
     cargarNombres();
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (animationFrame.current !== null) {
-        cancelAnimationFrame(animationFrame.current);
-      }
-    };
   }, []);
 
   // Lista que se dibuja en la ruleta (excluye tu propio nombre si ya lo elegiste)
@@ -75,27 +66,13 @@ export default function App() {
     const delta = (anguloObjetivo - rotacionActualMod + 360) % 360;
     const nuevaRotacion = rotacion + vueltasExtra + delta;
 
-    const duracion = 4500;
-    const inicioTiempo = performance.now();
-    const rotacionInicial = rotacion;
+    setRotacion(nuevaRotacion);
 
-    const avanzar = (tiempoActual) => {
-      const progreso = Math.min((tiempoActual - inicioTiempo) / duracion, 1);
-      const progresoSuave = 1 - Math.pow(1 - progreso, 3);
-      setRotacion(
-        rotacionInicial + (nuevaRotacion - rotacionInicial) * progresoSuave
-      );
-
-      if (progreso < 1) {
-        animationFrame.current = requestAnimationFrame(avanzar);
-      } else {
-        animationFrame.current = null;
-        setGirando(false);
-        setResultado(ganador);
-      }
-    };
-
-    animationFrame.current = requestAnimationFrame(avanzar);
+    // Mostrar el resultado cuando termina la animación (4.5 segundos)
+    setTimeout(() => {
+      setGirando(false);
+      setResultado(ganador);
+    }, 4500);
   };
 
   const handleSortear = async (e) => {
@@ -206,6 +183,7 @@ export default function App() {
               display: 'block',
               width: '100%',
               transform: `rotate(${rotacion}deg)`,
+              transition: girando ? 'transform 4.5s cubic-bezier(0.15, 0.7, 0.1, 1)' : 'none',
             }}
           >
             {listaRuleta.map((nombre, index) => {
@@ -226,6 +204,11 @@ export default function App() {
                     x={x}
                     y={y}
                     transform={`rotate(${angulo - rotacion} ${x} ${y})`}
+                    style={{
+                      transition: girando
+                        ? 'transform 4.5s cubic-bezier(0.15, 0.7, 0.1, 1)'
+                        : 'none',
+                    }}
                     textAnchor="middle"
                     dominantBaseline="middle"
                     fontSize="20"
