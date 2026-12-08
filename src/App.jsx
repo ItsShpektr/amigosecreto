@@ -110,3 +110,118 @@ export default function App() {
     const y2 = 150 + 145 * Math.sin(radFin);
 
     const largeArc = angulo > 180 ? 1 : 0;
+    return `M 150 150 L ${x1} ${y1} A 145 145 0 ${largeArc} 1 ${x2} ${y2} Z`;
+  };
+
+  return (
+    <main style={{ maxWidth: 560, margin: '0 auto', padding: 24 }}>
+      <h1>Amigo secreto</h1>
+      <p>Elige tu nombre y descubre a quién te toca regalar.</p>
+
+      <form
+        onSubmit={handleSortear}
+        style={{ display: 'grid', gap: 12, margin: '24px 0' }}
+      >
+        <label>
+          Tu nombre
+          <select
+            value={seleccionado}
+            onChange={(e) => {
+              setSeleccionado(e.target.value);
+              setResultado(null);
+            }}
+            required
+            style={{ display: 'block', width: '100%', padding: 10 }}
+          >
+            <option value="">Selecciona tu nombre</option>
+            {nombres.map((nombre) => (
+              <option key={nombre} value={nombre}>
+                {nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label>
+          PIN
+          <input
+            type="password"
+            value={pin}
+            onChange={(e) => setPin(e.target.value)}
+            required
+            style={{ display: 'block', width: '100%', padding: 10 }}
+          />
+        </label>
+
+        <button type="submit" disabled={cargando || girando || !nombres.length}>
+          {cargando ? 'Sorteando...' : girando ? 'Girando...' : 'Sortear'}
+        </button>
+      </form>
+
+      {error && <p role="alert">{error}</p>}
+
+      {listaRuleta.length > 0 && (
+        <div style={{ position: 'relative', width: 'min(100%, 320px)', margin: '0 auto' }}>
+          <span
+            aria-hidden="true"
+            style={{
+              position: 'absolute',
+              zIndex: 1,
+              top: '50%',
+              right: -8,
+              transform: 'translateY(-50%)',
+              borderTop: '12px solid transparent',
+              borderBottom: '12px solid transparent',
+              borderRight: '20px solid #222',
+            }}
+          />
+          <svg
+            viewBox="0 0 300 300"
+            role="img"
+            aria-label="Ruleta de participantes"
+            style={{
+              display: 'block',
+              width: '100%',
+              transform: `rotate(${rotacion}deg)`,
+              transition: girando ? 'transform 4.5s cubic-bezier(0.15, 0.7, 0.1, 1)' : 'none',
+            }}
+          >
+            {listaRuleta.map((nombre, index) => {
+              const angulo = (index + 0.5) * (360 / listaRuleta.length);
+              const rad = (angulo * Math.PI) / 180;
+              const x = 150 + 92 * Math.cos(rad);
+              const y = 150 + 92 * Math.sin(rad);
+
+              return (
+                <g key={nombre}>
+                  <path
+                    d={crearPorcion(index, listaRuleta.length)}
+                    fill={COLORES[index % COLORES.length]}
+                    stroke="white"
+                    strokeWidth="2"
+                  />
+                  <text
+                    x={x}
+                    y={y}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    fontSize="12"
+                    fill="#222"
+                  >
+                    {nombre}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      )}
+
+      {resultado && (
+        <p role="status" style={{ marginTop: 24, fontSize: 20, fontWeight: 700 }}>
+          Tu amigo secreto es: {resultado}
+        </p>
+      )}
+    </main>
+  );
+}
